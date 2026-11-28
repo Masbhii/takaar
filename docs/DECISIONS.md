@@ -55,4 +55,10 @@ This document records architectural decisions, resolved library versions, extern
 ## Formatting & Linting
 
 - Compiler: `-Xlint:all -Xlint:-processing` with `<showWarnings>true</showWarnings>` and `<parameters>true</parameters>`.
-- Formatter/Linter: `spotless-maven-plugin` (`palantirJavaFormat`, unused imports removal, trailing whitespace trimming, final newline) bound to the `verify` phase.
+- **Formatter/Linter:** `spotless-maven-plugin` (`palantirJavaFormat`, unused imports removal, trailing whitespace trimming, final newline) bound to the `verify` phase.
+
+## Phase 4 Implementation Decisions
+
+- **Reorder level update via `PATCH /api/v1/items/{id}`:** Raising `reorderLevel` above current `quantity` does **not** retroactively insert a `low_stock_events` row (alert history strictly records downward stock crossings per D7); however, `GET /api/v1/alerts/low-stock` immediately reflects the updated `reorderLevel`.
+- **Alert acknowledgement idempotency:** `POST /api/v1/alerts/{id}/acknowledge` uses `COALESCE(acknowledged_at, now())` and `COALESCE(acknowledged_by, :actor)` so acknowledging an already-acknowledged alert is idempotent and preserves the original acknowledgement metadata.
+- **Temporary Phase 4/5 security stub:** `/api/v1/**` is temporarily permitted in `SecurityConfig` with `CurrentActor` falling back to `dev-actor` until Phase 6 wires the HS256 JWT resource server and role matrix.
