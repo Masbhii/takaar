@@ -16,8 +16,8 @@ class JwtServiceTest {
 
     @Test
     void failsFastWhenSecretMissingOrTooShort() {
-        var missing = new AppProperties(new AppProperties.Jwt("", 3600), null, null, null);
-        var tooShort = new AppProperties(new AppProperties.Jwt("short-secret-only-22ch", 3600), null, null, null);
+        var missing = new AppProperties(new AppProperties.Jwt("", 3600), null, null, null, null);
+        var tooShort = new AppProperties(new AppProperties.Jwt("short-secret-only-22ch", 3600), null, null, null, null);
 
         assertThatThrownBy(() -> new JwtService(missing, Clock.systemUTC()))
                 .isInstanceOf(IllegalStateException.class)
@@ -33,7 +33,8 @@ class JwtServiceTest {
                 new AppProperties.Jwt(TestJwtHelper.TEST_SECRET, 3600),
                 null,
                 new AppProperties.Cors(List.of()),
-                new AppProperties.OpenApi(true));
+                new AppProperties.OpenApi(true),
+                null);
         JwtService service = new JwtService(props, Clock.systemUTC());
 
         JwtService.IssuedToken issued = service.issueToken("admin", UserRole.ADMIN);

@@ -20,7 +20,8 @@ public final class TestJwtHelper {
                     new AppProperties.Jwt(TEST_SECRET, 3600L),
                     null,
                     new AppProperties.Cors(List.of("http://localhost:3000")),
-                    new AppProperties.OpenApi(true)),
+                    new AppProperties.OpenApi(true),
+                    null),
             Clock.systemUTC());
 
     private static final JwtService FORGED_JWT_SERVICE = new JwtService(
@@ -28,7 +29,8 @@ public final class TestJwtHelper {
                     new AppProperties.Jwt(WRONG_SECRET, 3600L),
                     null,
                     new AppProperties.Cors(List.of()),
-                    new AppProperties.OpenApi(true)),
+                    new AppProperties.OpenApi(true),
+                    null),
             Clock.systemUTC());
 
     private TestJwtHelper() {}
@@ -44,7 +46,8 @@ public final class TestJwtHelper {
                         new AppProperties.Jwt(TEST_SECRET, 60L),
                         null,
                         new AppProperties.Cors(List.of()),
-                        new AppProperties.OpenApi(true)),
+                        new AppProperties.OpenApi(true),
+                        null),
                 pastClock);
         return "Bearer " + pastService.issueToken(username, role).accessToken();
     }
