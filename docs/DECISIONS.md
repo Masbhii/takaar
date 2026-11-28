@@ -42,6 +42,8 @@ This document records architectural decisions, resolved library versions, extern
 - **springdoc-openapi-starter-webmvc-ui:** `2.10.1`
 - **Testcontainers:** `1.21.4`
 - **ArchUnit (`archunit-junit5`):** `1.5.1`
+- **Apache PDFBox:** `3.0.8`
+- **ZXing (`core`, test `javase`):** `3.5.4`
 - **spotless-maven-plugin:** `3.12.0` (`palantirJavaFormat`)
 - **PostgreSQL:** `16` (Docker / Testcontainers)
 
@@ -68,3 +70,9 @@ This document records architectural decisions, resolved library versions, extern
 - **Public OpenAPI / Swagger UI:** Enabled by default (`OPENAPI_PUBLIC=true`) for portfolio review and interactive testing via Swagger UI's **Authorize** button; set `OPENAPI_PUBLIC=false` in strict production environments to lock down `/v3/api-docs/**` and `/swagger-ui/**`.
 - **Constant-ish login failure:** Unknown usernames run a dummy BCrypt check (`AuthService.DUMMY_BCRYPT_HASH`) before throwing `AuthenticationFailedException` (`401 UNAUTHENTICATED`) so unknown users and wrong passwords behave identically.
 - **Fail-fast JWT secret:** `JwtService` validates `JWT_SECRET` >= 32 UTF-8 bytes at bean initialization and refuses startup otherwise; secrets are never logged.
+
+## Phase 7 Label PDF Decisions
+
+- **Inactive items on label sheets:** Allowed, prefixed with `[INACTIVE] ` in the label display name so warehouse staff can still re-label archived stock without confusing it with active stock.
+- **Vector rendering & quiet zones:** Barcodes and QR codes are drawn as run-length-merged vector rectangles (zero raster images in memory) with ISO/IEC 15417 (10-module Code 128) and ISO/IEC 18004 (4-module QR) quiet zones.
+- **Font coverage:** Uses PDFBox Standard 14 Helvetica (`WinAnsiEncoding`, supporting Latin-1 accents such as `é`, typographic apostrophe `’`, and ellipsis `…`) with safe fallback to `?` for any unsupported Unicode code points.

@@ -7,6 +7,7 @@ import dev.takar.inventory.domain.InsufficientStockException;
 import dev.takar.inventory.domain.InvalidCursorException;
 import dev.takar.inventory.domain.ItemInactiveException;
 import dev.takar.inventory.domain.ItemNotFoundException;
+import dev.takar.inventory.domain.LabelLimitExceededException;
 import dev.takar.inventory.domain.OpnameConflictException;
 import dev.takar.inventory.domain.OpnameException;
 import dev.takar.inventory.domain.OpnameNotFoundException;
@@ -80,6 +81,18 @@ public class ApiExceptionHandler {
                 "INVALID_CURSOR",
                 "Invalid pagination cursor",
                 "The supplied pagination cursor is malformed or expired."));
+    }
+
+    @ExceptionHandler(LabelLimitExceededException.class)
+    public ResponseEntity<ProblemDetail> handleLabelLimitExceeded(LabelLimitExceededException ex) {
+        ProblemDetail pd = problem(
+                HttpStatus.UNPROCESSABLE_ENTITY,
+                "LABEL_LIMIT_EXCEEDED",
+                "Label limit exceeded",
+                "Requested " + ex.requested() + " labels exceeds the maximum of " + ex.maxAllowed() + " per request.");
+        pd.setProperty("requested", ex.requested());
+        pd.setProperty("maxAllowed", ex.maxAllowed());
+        return respond(pd);
     }
 
     @ExceptionHandler(ItemNotFoundException.class)

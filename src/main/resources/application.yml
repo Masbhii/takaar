@@ -62,3 +62,14 @@ takar:
     allowed-origins: ${CORS_ORIGINS:http://localhost:3000}
   open-api:
     public-docs: ${OPENAPI_PUBLIC:true}
+  label:
+    page-width-mm: ${LABEL_PAGE_WIDTH_MM:210.0}
+    page-height-mm: ${LABEL_PAGE_HEIGHT_MM:297.0}
+    margin-left-mm: ${LABEL_MARGIN_LEFT_MM:7.2}
+    margin-top-mm: ${LABEL_MARGIN_TOP_MM:12.9}
+    label-width-mm: ${LABEL_WIDTH_MM:63.5}
+    label-height-mm: ${LABEL_HEIGHT_MM:33.9}
+    gap-x-mm: ${LABEL_GAP_X_MM:2.5}
+    gap-y-mm: ${LABEL_GAP_Y_MM:0.0}
+    cols: ${LABEL_COLS:3}
+    rows: ${LABEL_ROWS:8}
