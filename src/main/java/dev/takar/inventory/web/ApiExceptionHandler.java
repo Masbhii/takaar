@@ -8,6 +8,7 @@ import dev.takar.inventory.domain.ItemInactiveException;
 import dev.takar.inventory.domain.ItemNotFoundException;
 import dev.takar.inventory.domain.OpnameConflictException;
 import dev.takar.inventory.domain.OpnameException;
+import dev.takar.inventory.domain.OpnameNotFoundException;
 import dev.takar.inventory.domain.SkuAlreadyExistsException;
 import java.util.List;
 import java.util.Map;
@@ -90,6 +91,15 @@ public class ApiExceptionHandler {
                 "ALERT_NOT_FOUND",
                 "Alert not found",
                 "No low-stock alert exists with id " + ex.alertId() + "."));
+    }
+
+    @ExceptionHandler(OpnameNotFoundException.class)
+    public ResponseEntity<ProblemDetail> handleOpnameNotFound(OpnameNotFoundException ex) {
+        return respond(problem(
+                HttpStatus.NOT_FOUND,
+                "OPNAME_NOT_FOUND",
+                "Opname session not found",
+                "No opname session exists with id " + ex.sessionId() + "."));
     }
 
     @ExceptionHandler(SkuAlreadyExistsException.class)

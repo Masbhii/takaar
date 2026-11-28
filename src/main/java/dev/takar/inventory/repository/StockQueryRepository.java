@@ -2,6 +2,7 @@ package dev.takar.inventory.repository;
 
 import dev.takar.inventory.domain.AlertNotFoundException;
 import dev.takar.inventory.domain.MovementType;
+import dev.takar.inventory.domain.OpnameException;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -10,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -63,6 +65,26 @@ public class StockQueryRepository {
             Instant createdAt,
             Instant acknowledgedAt,
             String acknowledgedBy) {}
+
+    public record OpnameSessionRow(
+            long id,
+            String name,
+            OpnameStatus status,
+            String createdBy,
+            Instant createdAt,
+            String completedBy,
+            Instant completedAt) {}
+
+    public record OpnameLineDetailRow(
+            long itemId,
+            String sku,
+            String itemName,
+            int systemQty,
+            int countedQty,
+            int currentQty,
+            boolean itemActive,
+            String countedBy,
+            Instant countedAt) {}
 
     public void insertItemAudit(long itemId, String action, String actor, String changesJson) {
         jdbcClient
@@ -234,6 +256,94 @@ public class StockQueryRepository {
                 .query(this::mapAlertRow)
                 .optional()
                 .orElseThrow(() -> new AlertNotFoundException(alertId));
+    }
+
+    public List<OpnameSessionRow> findOpnameSessions(Long cursorId, int limitPlusOne) {
+        StringBuilder sql = new StringBuilder("""
+                SELECT id, name, status, created_by, created_at, completed_by, completed_at
+                FROM opname_sessions
+                WHERE 1=1
+                """);
+        if (cursorId != null) {
+            sql.append(" AND id < :cursorId");
+        }
+        sql.append(" ORDER BY id DESC LIMIT :limit");
+
+        var stmt = jdbcClient.sql(sql.toString()).param("limit", limitPlusOne);
+        if (cursorId != null) {
+            stmt = stmt.param("cursorId", cursorId);
+        }
+        return stmt.query(this::mapOpnameSessionRow).list();
+    }
+
+    public Optional<OpnameSessionRow> findOpnameSession(long sessionId) {
+        return jdbcClient
+                .sql("""
+                        SELECT id, name, status, created_by, created_at, completed_by, completed_at
+                        FROM opname_sessions
+                        WHERE id = :sessionId
+                        """)
+                .param("sessionId", sessionId)
+                .query(this::mapOpnameSessionRow)
+                .optional();
+    }
+
+    public List<OpnameLineDetailRow> findOpnameLines(long sessionId) {
+        return jdbcClient
+                .sql("""
+                        SELECT l.item_id, i.sku, i.name AS item_name, l.system_qty, l.counted_qty,
+                               i.quantity AS current_qty, i.active AS item_active, l.counted_by, l.counted_at
+                        FROM opname_lines l
+                        JOIN items i ON i.id = l.item_id
+                        WHERE l.session_id = :sessionId
+                        ORDER BY l.item_id ASC
+                        """)
+                .param("sessionId", sessionId)
+                .query((rs, rowNum) -> new OpnameLineDetailRow(
+                        rs.getLong("item_id"),
+                        rs.getString("sku"),
+                        rs.getString("item_name"),
+                        rs.getInt("system_qty"),
+                        rs.getInt("counted_qty"),
+                        rs.getInt("current_qty"),
+                        rs.getBoolean("item_active"),
+                        rs.getString("counted_by"),
+                        toInstant(rs, "counted_at")))
+                .list();
+    }
+
+    public OpnameSessionRow cancelOpnameSession(long sessionId, String actor) {
+        Optional<String> status = jdbcClient
+                .sql("SELECT status FROM opname_sessions WHERE id = :sessionId FOR UPDATE")
+                .param("sessionId", sessionId)
+                .query(String.class)
+                .optional();
+        if (status.isEmpty() || !"OPEN".equals(status.get())) {
+            throw new OpnameException("OPNAME_NOT_OPEN", "Opname session is not open");
+        }
+        return jdbcClient
+                .sql("""
+                        UPDATE opname_sessions
+                        SET status = 'CANCELLED', completed_by = :actor, completed_at = now()
+                        WHERE id = :sessionId
+                        RETURNING id, name, status, created_by, created_at, completed_by, completed_at
+                        """)
+                .param("actor", actor)
+                .param("sessionId", sessionId)
+                .query(this::mapOpnameSessionRow)
+                .single();
+    }
+
+    private OpnameSessionRow mapOpnameSessionRow(ResultSet rs, int rowNum) throws SQLException {
+        OffsetDateTime completed = rs.getObject("completed_at", OffsetDateTime.class);
+        return new OpnameSessionRow(
+                rs.getLong("id"),
+                rs.getString("name"),
+                OpnameStatus.valueOf(rs.getString("status")),
+                rs.getString("created_by"),
+                toInstant(rs, "created_at"),
+                rs.getString("completed_by"),
+                completed == null ? null : completed.toInstant());
     }
 
     private ItemRow mapItemRow(ResultSet rs, int rowNum) throws SQLException {
