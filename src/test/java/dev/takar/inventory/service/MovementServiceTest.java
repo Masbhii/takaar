@@ -12,6 +12,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.takar.inventory.domain.MovementType;
+import dev.takar.inventory.repository.ItemRepository;
+import dev.takar.inventory.repository.StockQueryRepository;
 import dev.takar.inventory.repository.StockWriteRepository;
 import dev.takar.inventory.repository.StockWriteRepository.MovementResult;
 import dev.takar.inventory.repository.StockWriteRepository.ReplayRequiredException;
@@ -47,7 +49,8 @@ class MovementServiceTest {
                 .thenThrow(new ReplayRequiredException());
         when(repo.findByIdempotencyKey(eq("same-key-1234"), anyString())).thenReturn(Optional.of(replayed));
 
-        MovementService service = new MovementService(repo, txManager);
+        MovementService service =
+                new MovementService(repo, mock(StockQueryRepository.class), mock(ItemRepository.class), txManager);
         MovementResult actual = service.apply(7L, MovementType.OUT, 5, "sale", "INV-1", "staff", "same-key-1234");
 
         assertThat(actual).isEqualTo(replayed);
