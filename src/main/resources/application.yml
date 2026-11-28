@@ -1,0 +1,52 @@
+server:
+  port: ${PORT:8080}
+  tomcat:
+    threads:
+      max: 32
+      min-spare: 4
+
+spring:
+  application:
+    name: takar-inventory
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/takar}
+    username: ${SPRING_DATASOURCE_USERNAME:takar}
+    password: ${SPRING_DATASOURCE_PASSWORD:takar_dev_password}
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+      connection-timeout: 30000
+      idle-timeout: 240000
+      max-lifetime: 600000
+      keepalive-time: 120000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    connect-retries: 10
+    connect-retries-interval: 3
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+    serialization:
+      write-dates-as-timestamps: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  level:
+    root: INFO
+    dev.takar.inventory: INFO
