@@ -41,6 +41,7 @@ This document records architectural decisions, resolved library versions, extern
 - **Spring Security:** `6.5.11`
 - **springdoc-openapi-starter-webmvc-ui:** `2.10.1`
 - **Testcontainers:** `1.21.4`
+- **ArchUnit (`archunit-junit5`):** `1.5.1`
 - **spotless-maven-plugin:** `3.12.0` (`palantirJavaFormat`)
 - **PostgreSQL:** `16` (Docker / Testcontainers)
 
