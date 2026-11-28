@@ -17,6 +17,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import dev.takar.inventory.config.AppProperties;
+import dev.takar.inventory.config.ClockConfig;
 import dev.takar.inventory.domain.IdempotencyConflictException;
 import dev.takar.inventory.domain.InsufficientStockException;
 import dev.takar.inventory.domain.InvalidCursorException;
@@ -24,7 +26,10 @@ import dev.takar.inventory.domain.ItemInactiveException;
 import dev.takar.inventory.domain.ItemNotFoundException;
 import dev.takar.inventory.domain.MovementType;
 import dev.takar.inventory.domain.SkuAlreadyExistsException;
+import dev.takar.inventory.repository.UserRole;
 import dev.takar.inventory.security.CurrentActor;
+import dev.takar.inventory.security.JwtService;
+import dev.takar.inventory.security.ProblemJsonSecurityHandlers;
 import dev.takar.inventory.security.SecurityConfig;
 import dev.takar.inventory.service.AlertService;
 import dev.takar.inventory.service.AlertService.AlertView;
@@ -33,24 +38,44 @@ import dev.takar.inventory.service.ItemService.ItemView;
 import dev.takar.inventory.service.MovementService;
 import dev.takar.inventory.service.MovementService.MovementView;
 import dev.takar.inventory.service.PageView;
+import dev.takar.inventory.support.TestJwtHelper;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 @WebMvcTest(controllers = {ItemController.class, MovementController.class, AlertController.class})
-@Import({SecurityConfig.class, ApiExceptionHandler.class, RequestIdFilter.class})
+@Import({
+    SecurityConfig.class,
+    JwtService.class,
+    ProblemJsonSecurityHandlers.class,
+    ClockConfig.class,
+    ApiExceptionHandler.class,
+    RequestIdFilter.class
+})
+@EnableConfigurationProperties(AppProperties.class)
+@TestPropertySource(
+        properties = {
+            "takar.jwt.secret=" + TestJwtHelper.TEST_SECRET,
+            "takar.jwt.ttl-seconds=3600",
+            "takar.cors.allowed-origins=http://localhost:3000",
+            "takar.open-api.public-docs=true"
+        })
 class InventoryWebMvcTest {
 
     private static final Instant NOW = Instant.parse("2026-11-28T05:00:00Z");
+    private static final String ADMIN_AUTH = TestJwtHelper.bearer("alice", UserRole.ADMIN);
 
     @Autowired
     private MockMvc mockMvc;
@@ -78,6 +103,7 @@ class InventoryWebMvcTest {
         when(itemService.create(any(), eq("alice"))).thenReturn(view);
 
         mockMvc.perform(post("/api/v1/items")
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"sku":"sku-001","name":"Widget","unit":"pcs","reorderLevel":5}
@@ -92,6 +118,7 @@ class InventoryWebMvcTest {
     @Test
     void createItemRejectsUnknownJsonField() throws Exception {
         mockMvc.perform(post("/api/v1/items")
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"sku":"SKU-001","name":"Widget","actor":"spoofed"}
@@ -104,6 +131,7 @@ class InventoryWebMvcTest {
     @Test
     void createItemValidationFailureReturns422WithFieldErrors() throws Exception {
         mockMvc.perform(post("/api/v1/items")
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"sku":"","name":"","reorderLevel":-1}
@@ -119,6 +147,7 @@ class InventoryWebMvcTest {
         when(itemService.create(any(), anyString())).thenThrow(new SkuAlreadyExistsException("SKU-001"));
 
         mockMvc.perform(post("/api/v1/items")
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"sku":"SKU-001","name":"Widget"}
@@ -131,6 +160,7 @@ class InventoryWebMvcTest {
     @Test
     void missingIdempotencyKeyReturns400() throws Exception {
         mockMvc.perform(post("/api/v1/items/1/movements")
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"type":"IN","quantity":5}
@@ -143,6 +173,7 @@ class InventoryWebMvcTest {
     @Test
     void shortIdempotencyKeyReturns422() throws Exception {
         mockMvc.perform(post("/api/v1/items/1/movements")
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH)
                         .header("Idempotency-Key", "short")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -166,6 +197,7 @@ class InventoryWebMvcTest {
                 """;
 
         mockMvc.perform(post("/api/v1/items/1/movements")
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH)
                         .header("Idempotency-Key", "key-12345678")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(payload))
@@ -175,6 +207,7 @@ class InventoryWebMvcTest {
                 .andExpect(jsonPath("$.balanceAfter").value(5));
 
         mockMvc.perform(post("/api/v1/items/1/movements")
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH)
                         .header("Idempotency-Key", "key-12345678")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(payload))
@@ -189,6 +222,7 @@ class InventoryWebMvcTest {
                 .thenThrow(new InsufficientStockException(2, 5));
 
         mockMvc.perform(post("/api/v1/items/1/movements")
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH)
                         .header("Idempotency-Key", "key-12345678")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -209,6 +243,7 @@ class InventoryWebMvcTest {
                 .thenThrow(new ItemInactiveException(2L));
 
         mockMvc.perform(post("/api/v1/items/1/movements")
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH)
                         .header("Idempotency-Key", "key-conflict1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -218,6 +253,7 @@ class InventoryWebMvcTest {
                 .andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_REUSED"));
 
         mockMvc.perform(post("/api/v1/items/2/movements")
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH)
                         .header("Idempotency-Key", "key-inactive1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -233,12 +269,14 @@ class InventoryWebMvcTest {
                 .thenThrow(new InvalidCursorException("bad", null));
         when(itemService.getById(999L)).thenThrow(new ItemNotFoundException(999L));
 
-        mockMvc.perform(get("/api/v1/items").param("cursor", "bad-cursor"))
+        mockMvc.perform(get("/api/v1/items")
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH)
+                        .param("cursor", "bad-cursor"))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.code").value("INVALID_CURSOR"));
 
-        mockMvc.perform(get("/api/v1/items/999"))
+        mockMvc.perform(get("/api/v1/items/999").header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.code").value("ITEM_NOT_FOUND"));
@@ -250,11 +288,11 @@ class InventoryWebMvcTest {
         when(alertService.listAlerts("open", null, null)).thenReturn(new PageView<>(List.of(acked), null));
         when(alertService.acknowledge(3L, "alice")).thenReturn(acked);
 
-        mockMvc.perform(get("/api/v1/alerts"))
+        mockMvc.perform(get("/api/v1/alerts").header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].id").value(3));
 
-        mockMvc.perform(post("/api/v1/alerts/3/acknowledge"))
+        mockMvc.perform(post("/api/v1/alerts/3/acknowledge").header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.acknowledgedBy").value("alice"));
     }
@@ -263,6 +301,7 @@ class InventoryWebMvcTest {
     void springHttpErrorsReturnProblemJsonAnd500LeaksNothing() throws Exception {
         // Malformed JSON
         mockMvc.perform(post("/api/v1/items")
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{not-json"))
                 .andExpect(status().isBadRequest())
@@ -270,16 +309,19 @@ class InventoryWebMvcTest {
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
 
         // Unsupported media type
-        mockMvc.perform(post("/api/v1/items").contentType(MediaType.TEXT_PLAIN).content("sku=1"))
+        mockMvc.perform(post("/api/v1/items")
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH)
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .content("sku=1"))
                 .andExpect(status().isUnsupportedMediaType())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.code").value("UNSUPPORTED_MEDIA_TYPE"));
 
-        // Method not allowed
-        mockMvc.perform(delete("/api/v1/items/1"))
-                .andExpect(status().isMethodNotAllowed())
+        // Disallowed HTTP method denied by default in SecurityConfig
+        mockMvc.perform(delete("/api/v1/items/1").header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH))
+                .andExpect(status().isForbidden())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"));
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
 
         // Forced DB exception -> 500 INTERNAL_ERROR with zero SQL / class names / stack traces
         when(itemService.update(eq(1L), any(), anyString()))
@@ -287,6 +329,7 @@ class InventoryWebMvcTest {
                         "ERROR: relation \"items\" failed at org.postgresql.jdbc.PgConnection"));
 
         MvcResult result = mockMvc.perform(patch("/api/v1/items/1")
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"name":"New Name"}

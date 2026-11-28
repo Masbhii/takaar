@@ -13,9 +13,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.takar.inventory.domain.InsufficientStockException;
 import dev.takar.inventory.domain.MovementType;
 import dev.takar.inventory.domain.OpnameConflictException;
+import dev.takar.inventory.repository.UserRole;
 import dev.takar.inventory.service.MovementService;
 import dev.takar.inventory.service.OpnameService;
 import dev.takar.inventory.support.PostgresTestBase;
+import dev.takar.inventory.support.TestJwtHelper;
 import java.util.UUID;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
@@ -26,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
@@ -33,6 +36,8 @@ import org.springframework.test.web.servlet.MockMvc;
 @SpringBootTest
 @AutoConfigureMockMvc
 class OpnameApiIT extends PostgresTestBase {
+
+    private static final String ADMIN_AUTH = TestJwtHelper.bearer("admin", UserRole.ADMIN);
 
     @Autowired
     private MockMvc mockMvc;
@@ -59,6 +64,7 @@ class OpnameApiIT extends PostgresTestBase {
     private long createItemWithStock(String prefix, int qty) throws Exception {
         String sku = prefix + "-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         String resp = mockMvc.perform(post("/api/v1/items")
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"sku":"%s","name":"Item %s","unit":"pcs","reorderLevel":0}
@@ -82,6 +88,7 @@ class OpnameApiIT extends PostgresTestBase {
 
         // Open session
         String sessionResp = mockMvc.perform(post("/api/v1/opname/sessions")
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"name":"Monthly Count"}
@@ -94,6 +101,7 @@ class OpnameApiIT extends PostgresTestBase {
 
         // Second open session rejected
         mockMvc.perform(post("/api/v1/opname/sessions")
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"name":"Duplicate"}
@@ -103,6 +111,7 @@ class OpnameApiIT extends PostgresTestBase {
 
         // Record counts
         mockMvc.perform(put("/api/v1/opname/sessions/" + sessionId + "/counts/" + a)
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"countedQty":8}
@@ -111,6 +120,7 @@ class OpnameApiIT extends PostgresTestBase {
                 .andExpect(jsonPath("$.variance").value(-2));
 
         mockMvc.perform(put("/api/v1/opname/sessions/" + sessionId + "/counts/" + b)
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"countedQty":7}
@@ -119,7 +129,8 @@ class OpnameApiIT extends PostgresTestBase {
                 .andExpect(jsonPath("$.variance").value(2));
 
         // Preview (no writes)
-        String previewResp = mockMvc.perform(get("/api/v1/opname/sessions/" + sessionId + "/preview"))
+        String previewResp = mockMvc.perform(get("/api/v1/opname/sessions/" + sessionId + "/preview")
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.canComplete").value(true))
                 .andExpect(jsonPath("$.conflicts.length()").value(0))
@@ -130,7 +141,8 @@ class OpnameApiIT extends PostgresTestBase {
         assertThat(previewAdj.size()).isEqualTo(2);
 
         // Complete -> adjustments match preview
-        String completeResp = mockMvc.perform(post("/api/v1/opname/sessions/" + sessionId + "/complete"))
+        String completeResp = mockMvc.perform(post("/api/v1/opname/sessions/" + sessionId + "/complete")
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.session.status").value("COMPLETED"))
                 .andReturn()
@@ -146,12 +158,13 @@ class OpnameApiIT extends PostgresTestBase {
         }
 
         // Uncounted item untouched
-        mockMvc.perform(get("/api/v1/items/" + uncounted))
+        mockMvc.perform(get("/api/v1/items/" + uncounted).header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.quantity").value(12));
 
         // Double completion rejected
-        mockMvc.perform(post("/api/v1/opname/sessions/" + sessionId + "/complete"))
+        mockMvc.perform(post("/api/v1/opname/sessions/" + sessionId + "/complete")
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("OPNAME_NOT_OPEN"));
 
@@ -164,6 +177,7 @@ class OpnameApiIT extends PostgresTestBase {
         long c = createItemWithStock("CFC", 5);
 
         String sessionResp = mockMvc.perform(post("/api/v1/opname/sessions")
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"name":"Conflict Count"}
@@ -175,12 +189,14 @@ class OpnameApiIT extends PostgresTestBase {
         long sessionId = objectMapper.readTree(sessionResp).get("id").asLong();
 
         mockMvc.perform(put("/api/v1/opname/sessions/" + sessionId + "/counts/" + c)
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"countedQty":8}
                                 """))
                 .andExpect(status().isOk());
         mockMvc.perform(put("/api/v1/opname/sessions/" + sessionId + "/counts/" + a)
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"countedQty":1}
@@ -190,27 +206,30 @@ class OpnameApiIT extends PostgresTestBase {
         // Sale of 4 leaves only 1 on hand -> -4 variance impossible
         movementService.apply(a, MovementType.OUT, 4, "sale", "", "cashier", null);
 
-        mockMvc.perform(get("/api/v1/opname/sessions/" + sessionId + "/preview"))
+        mockMvc.perform(get("/api/v1/opname/sessions/" + sessionId + "/preview")
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.canComplete").value(false))
                 .andExpect(jsonPath("$.conflicts[0].itemId").value(a));
 
-        mockMvc.perform(post("/api/v1/opname/sessions/" + sessionId + "/complete"))
+        mockMvc.perform(post("/api/v1/opname/sessions/" + sessionId + "/complete")
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("OPNAME_CONFLICT"))
                 .andExpect(jsonPath("$.conflicts[0].itemId").value(a));
 
         // Zero partial changes: c is still 5 and session is still OPEN
-        mockMvc.perform(get("/api/v1/items/" + c))
+        mockMvc.perform(get("/api/v1/items/" + c).header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH))
                 .andExpect(jsonPath("$.quantity").value(5));
-        mockMvc.perform(get("/api/v1/opname/sessions/" + sessionId))
+        mockMvc.perform(get("/api/v1/opname/sessions/" + sessionId).header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH))
                 .andExpect(jsonPath("$.status").value("OPEN"));
 
         // Cancel leaves stock untouched
-        mockMvc.perform(post("/api/v1/opname/sessions/" + sessionId + "/cancel"))
+        mockMvc.perform(post("/api/v1/opname/sessions/" + sessionId + "/cancel")
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CANCELLED"));
-        mockMvc.perform(get("/api/v1/items/" + c))
+        mockMvc.perform(get("/api/v1/items/" + c).header(HttpHeaders.AUTHORIZATION, ADMIN_AUTH))
                 .andExpect(jsonPath("$.quantity").value(5));
         assertLedgerConsistent(jdbcClient);
     }

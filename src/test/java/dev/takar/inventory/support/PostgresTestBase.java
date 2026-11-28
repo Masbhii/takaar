@@ -21,5 +21,9 @@ public abstract class PostgresTestBase {
     @DynamicPropertySource
     static void registerTestPoolProperties(DynamicPropertyRegistry registry) {
         registry.add("spring.datasource.hikari.maximum-pool-size", () -> "20");
+        registry.add("takar.jwt.secret", () -> TestJwtHelper.TEST_SECRET);
+        registry.add("takar.jwt.ttl-seconds", () -> "3600");
+        registry.add("takar.cors.allowed-origins", () -> "http://localhost:3000");
+        registry.add("takar.open-api.public-docs", () -> "true");
     }
 }
