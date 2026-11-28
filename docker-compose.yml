@@ -26,6 +26,10 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/takar
       SPRING_DATASOURCE_USERNAME: takar
       SPRING_DATASOURCE_PASSWORD: takar_dev_password
+      JWT_SECRET: ${JWT_SECRET:-local-dev-jwt-secret-must-be-at-least-32-bytes}
+      BOOTSTRAP_ADMIN_USERNAME: ${BOOTSTRAP_ADMIN_USERNAME:-admin}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-admin-dev-password}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
     ports:
       - "8080:8080"
     healthcheck:

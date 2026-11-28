@@ -12,6 +12,7 @@ import dev.takar.inventory.web.dto.OpnameSessionDetailResponse;
 import dev.takar.inventory.web.dto.OpnameSessionResponse;
 import dev.takar.inventory.web.dto.PageResponse;
 import dev.takar.inventory.web.dto.RecordOpnameCountRequest;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/opname/sessions")
+@Tag(name = "Stock Opname", description = "Physical count sessions, variance preview, and atomic completion")
 public class OpnameController {
 
     private final OpnameService opnameService;

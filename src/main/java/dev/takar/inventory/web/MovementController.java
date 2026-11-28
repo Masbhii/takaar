@@ -10,6 +10,7 @@ import dev.takar.inventory.web.dto.CreateMovementRequest;
 import dev.takar.inventory.web.dto.MovementLedgerResponse;
 import dev.takar.inventory.web.dto.MovementResponse;
 import dev.takar.inventory.web.dto.PageResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.time.Instant;
 import org.springframework.http.HttpStatus;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1")
+@Tag(name = "Movements", description = "Immutable stock ledger writes and queries")
 public class MovementController {
 
     public static final String IDEMPOTENCY_KEY_HEADER = "Idempotency-Key";

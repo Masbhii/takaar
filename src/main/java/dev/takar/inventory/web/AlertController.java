@@ -8,6 +8,7 @@ import dev.takar.inventory.service.PageView;
 import dev.takar.inventory.web.dto.AlertResponse;
 import dev.takar.inventory.web.dto.ItemResponse;
 import dev.takar.inventory.web.dto.PageResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/alerts")
+@Tag(name = "Alerts", description = "Live low-stock items and alert event history")
 public class AlertController {
 
     private final AlertService alertService;

@@ -12,6 +12,7 @@ import dev.takar.inventory.web.dto.ItemAuditResponse;
 import dev.takar.inventory.web.dto.ItemResponse;
 import dev.takar.inventory.web.dto.PageResponse;
 import dev.takar.inventory.web.dto.UpdateItemRequest;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/items")
+@Tag(name = "Items", description = "Item master data and audit history")
 public class ItemController {
 
     private final ItemService itemService;

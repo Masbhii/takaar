@@ -61,4 +61,10 @@ This document records architectural decisions, resolved library versions, extern
 
 - **Reorder level update via `PATCH /api/v1/items/{id}`:** Raising `reorderLevel` above current `quantity` does **not** retroactively insert a `low_stock_events` row (alert history strictly records downward stock crossings per D7); however, `GET /api/v1/alerts/low-stock` immediately reflects the updated `reorderLevel`.
 - **Alert acknowledgement idempotency:** `POST /api/v1/alerts/{id}/acknowledge` uses `COALESCE(acknowledged_at, now())` and `COALESCE(acknowledged_by, :actor)` so acknowledging an already-acknowledged alert is idempotent and preserves the original acknowledgement metadata.
-- **Temporary Phase 4/5 security stub:** `/api/v1/**` is temporarily permitted in `SecurityConfig` with `CurrentActor` falling back to `dev-actor` until Phase 6 wires the HS256 JWT resource server and role matrix.
+- **Temporary Phase 4/5 security stub:** Replaced in Phase 6 by the stateless HS256 Nimbus JWT resource server and Appendix A role matrix.
+
+## Phase 6 Security & OpenAPI Decisions
+
+- **Public OpenAPI / Swagger UI:** Enabled by default (`OPENAPI_PUBLIC=true`) for portfolio review and interactive testing via Swagger UI's **Authorize** button; set `OPENAPI_PUBLIC=false` in strict production environments to lock down `/v3/api-docs/**` and `/swagger-ui/**`.
+- **Constant-ish login failure:** Unknown usernames run a dummy BCrypt check (`AuthService.DUMMY_BCRYPT_HASH`) before throwing `AuthenticationFailedException` (`401 UNAUTHENTICATED`) so unknown users and wrong passwords behave identically.
+- **Fail-fast JWT secret:** `JwtService` validates `JWT_SECRET` >= 32 UTF-8 bytes at bean initialization and refuses startup otherwise; secrets are never logged.

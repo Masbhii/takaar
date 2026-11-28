@@ -1,6 +1,7 @@
 package dev.takar.inventory.web;
 
 import dev.takar.inventory.domain.AlertNotFoundException;
+import dev.takar.inventory.domain.AuthenticationFailedException;
 import dev.takar.inventory.domain.IdempotencyConflictException;
 import dev.takar.inventory.domain.InsufficientStockException;
 import dev.takar.inventory.domain.InvalidCursorException;
@@ -64,6 +65,12 @@ public class ApiExceptionHandler {
     public ResponseEntity<ProblemDetail> handleIllegalArgument(IllegalArgumentException ex) {
         return respond(
                 problem(HttpStatus.UNPROCESSABLE_ENTITY, "VALIDATION_FAILED", "Validation failed", ex.getMessage()));
+    }
+
+    @ExceptionHandler(AuthenticationFailedException.class)
+    public ResponseEntity<ProblemDetail> handleAuthFailed(AuthenticationFailedException ex) {
+        return respond(problem(
+                HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Authentication failed", "Invalid username or password."));
     }
 
     @ExceptionHandler(InvalidCursorException.class)
