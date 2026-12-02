@@ -12,6 +12,11 @@ import dev.takar.inventory.domain.OpnameConflictException;
 import dev.takar.inventory.domain.OpnameException;
 import dev.takar.inventory.domain.OpnameNotFoundException;
 import dev.takar.inventory.domain.SkuAlreadyExistsException;
+import dev.takar.inventory.domain.SkuPrefixAlreadyExistsException;
+import dev.takar.inventory.domain.SkuPrefixInactiveException;
+import dev.takar.inventory.domain.SkuPrefixNotFoundException;
+import dev.takar.inventory.domain.UnitAlreadyExistsException;
+import dev.takar.inventory.domain.UnitNotFoundException;
 import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -120,6 +125,51 @@ public class ApiExceptionHandler {
                 "OPNAME_NOT_FOUND",
                 "Opname session not found",
                 "No opname session exists with id " + ex.sessionId() + "."));
+    }
+
+    @ExceptionHandler(SkuPrefixNotFoundException.class)
+    public ResponseEntity<ProblemDetail> handleSkuPrefixNotFound(SkuPrefixNotFoundException ex) {
+        return respond(problem(
+                HttpStatus.NOT_FOUND,
+                "SKU_PREFIX_NOT_FOUND",
+                "SKU prefix not found",
+                "No SKU prefix exists with id " + ex.prefixId() + "."));
+    }
+
+    @ExceptionHandler(SkuPrefixAlreadyExistsException.class)
+    public ResponseEntity<ProblemDetail> handleSkuPrefixExists(SkuPrefixAlreadyExistsException ex) {
+        return respond(problem(
+                HttpStatus.CONFLICT,
+                "SKU_PREFIX_ALREADY_EXISTS",
+                "SKU prefix already exists",
+                "A SKU prefix with code '" + ex.code() + "' already exists."));
+    }
+
+    @ExceptionHandler(SkuPrefixInactiveException.class)
+    public ResponseEntity<ProblemDetail> handleSkuPrefixInactive(SkuPrefixInactiveException ex) {
+        return respond(problem(
+                HttpStatus.CONFLICT,
+                "SKU_PREFIX_INACTIVE",
+                "SKU prefix is inactive",
+                "SKU prefix " + ex.prefixId() + " is inactive and cannot generate new SKUs."));
+    }
+
+    @ExceptionHandler(UnitNotFoundException.class)
+    public ResponseEntity<ProblemDetail> handleUnitNotFound(UnitNotFoundException ex) {
+        return respond(problem(
+                HttpStatus.NOT_FOUND,
+                "UNIT_NOT_FOUND",
+                "Unit not found",
+                "No unit exists with id " + ex.unitId() + "."));
+    }
+
+    @ExceptionHandler(UnitAlreadyExistsException.class)
+    public ResponseEntity<ProblemDetail> handleUnitExists(UnitAlreadyExistsException ex) {
+        return respond(problem(
+                HttpStatus.CONFLICT,
+                "UNIT_ALREADY_EXISTS",
+                "Unit already exists",
+                "A unit with code '" + ex.code() + "' already exists."));
     }
 
     @ExceptionHandler(SkuAlreadyExistsException.class)

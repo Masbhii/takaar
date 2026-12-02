@@ -42,7 +42,8 @@ public class ItemController {
     @ResponseStatus(HttpStatus.CREATED)
     public ItemResponse create(@Valid @RequestBody CreateItemRequest request) {
         ItemView view = itemService.create(
-                new CreateItemCommand(request.sku(), request.name(), request.unit(), request.reorderLevel()),
+                new CreateItemCommand(
+                        request.sku(), request.prefixId(), request.name(), request.unit(), request.reorderLevel()),
                 currentActor.username());
         return ItemResponse.from(view);
     }

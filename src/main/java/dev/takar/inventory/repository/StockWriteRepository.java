@@ -8,6 +8,10 @@ import dev.takar.inventory.domain.MovementType;
 import dev.takar.inventory.domain.OpnameConflictException;
 import dev.takar.inventory.domain.OpnameException;
 import dev.takar.inventory.domain.OpnamePlanner;
+import dev.takar.inventory.domain.Sku;
+import dev.takar.inventory.domain.SkuPrefixCode;
+import dev.takar.inventory.domain.SkuPrefixInactiveException;
+import dev.takar.inventory.domain.SkuPrefixNotFoundException;
 import dev.takar.inventory.domain.StockRules;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -89,6 +93,41 @@ public class StockWriteRepository {
     private record InsertedMovement(long id, Instant createdAt) {}
 
     private record OpnameLineRow(long itemId, int systemQty, int countedQty) {}
+
+    private record AllocatedPrefix(String code, int seq) {}
+
+    /**
+     * Atomically allocates the next sequential SKU for an active prefix (e.g. {@code MKR-001}).
+     * Uses a single conditional UPDATE so concurrent item creations never receive duplicate numbers.
+     */
+    public Sku allocateNextSku(long prefixId) {
+        Optional<AllocatedPrefix> allocated = jdbcClient
+                .sql("""
+                        UPDATE sku_prefixes
+                        SET next_number = next_number + 1, updated_at = now()
+                        WHERE id = :prefixId AND active
+                        RETURNING code, next_number - 1 AS seq
+                        """)
+                .param("prefixId", prefixId)
+                .query((rs, rowNum) -> new AllocatedPrefix(rs.getString("code"), rs.getInt("seq")))
+                .optional();
+
+        if (allocated.isEmpty()) {
+            Boolean active = jdbcClient
+                    .sql("SELECT active FROM sku_prefixes WHERE id = :prefixId")
+                    .param("prefixId", prefixId)
+                    .query(Boolean.class)
+                    .optional()
+                    .orElseThrow(() -> new SkuPrefixNotFoundException(prefixId));
+            if (!Boolean.TRUE.equals(active)) {
+                throw new SkuPrefixInactiveException(prefixId);
+            }
+            throw new IllegalStateException("Failed to allocate next SKU for prefix " + prefixId);
+        }
+
+        return SkuPrefixCode.of(allocated.get().code())
+                .formatSku(allocated.get().seq());
+    }
 
     public Optional<MovementResult> findByIdempotencyKey(String key, String expectedRequestHash) {
         if (key == null) {

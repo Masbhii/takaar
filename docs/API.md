@@ -22,7 +22,7 @@ Authorization: Bearer <accessToken>
 | Method & Path | Roles | Purpose |
 |---|---|---|
 | `POST /api/v1/auth/login` | Public | Exchange `{username, password}` for `{accessToken, tokenType, expiresInSeconds}` |
-| `POST /api/v1/items` | `ADMIN` | Create item (`quantity` starts at `0`, writes `item_audit`) |
+| `POST /api/v1/items` | `ADMIN` | Create item (`quantity` starts at `0`, writes `item_audit`; accepts manual `sku` or auto-generated `prefixId`) |
 | `GET /api/v1/items` | `VIEWER`, `STAFF`, `ADMIN` | List/search items (`q`, `lowStock`, `active`, `cursor`, `limit`) |
 | `GET /api/v1/items/{id}` | `VIEWER`, `STAFF`, `ADMIN` | Fetch item by id with `quantity` and `lowStock` flag |
 | `PATCH /api/v1/items/{id}` | `ADMIN` | Update `name`, `unit`, `reorderLevel` (writes JSON diff to `item_audit`) |
@@ -43,6 +43,10 @@ Authorization: Bearer <accessToken>
 | `POST /api/v1/opname/sessions/{id}/complete` | `ADMIN` | Atomically apply variances or roll back all on conflict (`409 OPNAME_CONFLICT`) |
 | `POST /api/v1/opname/sessions/{id}/cancel` | `ADMIN` | Cancel an `OPEN` session without modifying stock |
 | `GET /api/v1/labels/pdf` | `STAFF`, `ADMIN` | Generate A4 barcode/QR label sheet PDF (Phase 7) |
+| `GET /api/v1/sku-prefixes` | `VIEWER`, `STAFF`, `ADMIN` | List configured SKU prefixes (filter `active`; includes `nextPreview` e.g. `MKR-001`) |
+| `POST /api/v1/sku-prefixes` · `PATCH /{id}` · `POST /{id}/deactivate` · `/reactivate` | `ADMIN` | Manage letters-only SKU prefixes (`^[A-Z]{2,10}$`, immutable code, soft deactivate) |
+| `GET /api/v1/units` | `VIEWER`, `STAFF`, `ADMIN` | List reusable units (seeded with `pcs`, `box`, `pack`, `roll`, `pair`; filter `active`) |
+| `POST /api/v1/units` · `PATCH /{id}` · `POST /{id}/deactivate` · `/reactivate` | `ADMIN` | Manage reusable units (case-insensitive unique code, soft deactivate) |
 | `GET /actuator/health` | Public | Liveness/readiness probe (`{"status":"UP"}`) |
 
 ## Pagination

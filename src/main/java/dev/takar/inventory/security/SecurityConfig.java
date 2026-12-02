@@ -96,9 +96,19 @@ public class SecurityConfig {
                     }
 
                     // ADMIN-only mutations
-                    auth.requestMatchers(HttpMethod.POST, "/api/v1/items").hasRole("ADMIN");
-                    auth.requestMatchers(HttpMethod.PATCH, "/api/v1/items/*").hasRole("ADMIN");
-                    auth.requestMatchers(HttpMethod.POST, "/api/v1/items/*/deactivate", "/api/v1/items/*/reactivate")
+                    auth.requestMatchers(HttpMethod.POST, "/api/v1/items", "/api/v1/sku-prefixes", "/api/v1/units")
+                            .hasRole("ADMIN");
+                    auth.requestMatchers(
+                                    HttpMethod.PATCH, "/api/v1/items/*", "/api/v1/sku-prefixes/*", "/api/v1/units/*")
+                            .hasRole("ADMIN");
+                    auth.requestMatchers(
+                                    HttpMethod.POST,
+                                    "/api/v1/items/*/deactivate",
+                                    "/api/v1/items/*/reactivate",
+                                    "/api/v1/sku-prefixes/*/deactivate",
+                                    "/api/v1/sku-prefixes/*/reactivate",
+                                    "/api/v1/units/*/deactivate",
+                                    "/api/v1/units/*/reactivate")
                             .hasRole("ADMIN");
                     auth.requestMatchers(HttpMethod.POST, "/api/v1/alerts/*/acknowledge")
                             .hasRole("ADMIN");
@@ -130,7 +140,9 @@ public class SecurityConfig {
                                     "/api/v1/alerts/low-stock",
                                     "/api/v1/alerts",
                                     "/api/v1/opname/sessions",
-                                    "/api/v1/opname/sessions/*")
+                                    "/api/v1/opname/sessions/*",
+                                    "/api/v1/sku-prefixes",
+                                    "/api/v1/units")
                             .hasAnyRole("VIEWER", "STAFF", "ADMIN");
 
                     // Deny everything else by default

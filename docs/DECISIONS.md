@@ -30,6 +30,7 @@ This document records architectural decisions, resolved library versions, extern
 | D21 | Config | 12-factor via `application.yml` + env vars. `.env.example` committed; `.env` git-ignored. |
 | D22 | Observability | SLF4J + request-id/actor MDC filter (Phase 4/6). Actuator exposes only `health` and `info` (`show-details: never`). |
 | D23 | Companion Frontend | A separate frontend repository (`takaar-web`, React + TypeScript + Tailwind) is now part of the product ecosystem. Backend API contract (`v1.0.0`) remains completely unchanged; multi-step UI flows (e.g. create item + opening stock) orchestrate existing endpoints client-side. |
+| D24 | Dynamic SKU Prefixes & Units | Added Flyway `V2__sku_prefixes_and_units.sql`. `POST /api/v1/items` accepts either manual `sku` or `prefixId` (backward-compatible). Prefix sequence allocation uses a race-free atomic `UPDATE sku_prefixes SET next_number = next_number + 1 WHERE id = :id AND active RETURNING ...` (`next_number` mapped read-only in JPA). Default units (`pcs`, `box`, `pack`, `roll`, `pair`) are seeded in `units` with full `ADMIN` CRUD and soft-deactivate. |
 
 ## Resolved Versions (Phase 1 — 2026-11-28)
 

@@ -12,6 +12,7 @@ import dev.takar.inventory.repository.ItemRepository;
 import dev.takar.inventory.repository.StockQueryRepository;
 import dev.takar.inventory.repository.StockQueryRepository.ItemAuditRow;
 import dev.takar.inventory.repository.StockQueryRepository.ItemRow;
+import dev.takar.inventory.repository.StockWriteRepository;
 import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
@@ -28,21 +29,28 @@ public class ItemService {
 
     private final ItemRepository itemRepository;
     private final StockQueryRepository stockQueryRepository;
+    private final StockWriteRepository stockWriteRepository;
     private final ObjectMapper objectMapper;
     private final Clock clock;
 
     public ItemService(
             ItemRepository itemRepository,
             StockQueryRepository stockQueryRepository,
+            StockWriteRepository stockWriteRepository,
             ObjectMapper objectMapper,
             Clock clock) {
         this.itemRepository = itemRepository;
         this.stockQueryRepository = stockQueryRepository;
+        this.stockWriteRepository = stockWriteRepository;
         this.objectMapper = objectMapper;
         this.clock = clock;
     }
 
-    public record CreateItemCommand(String sku, String name, String unit, Integer reorderLevel) {}
+    public record CreateItemCommand(String sku, Long prefixId, String name, String unit, Integer reorderLevel) {
+        public CreateItemCommand(String sku, String name, String unit, Integer reorderLevel) {
+            this(sku, null, name, unit, reorderLevel);
+        }
+    }
 
     public record UpdateItemCommand(String name, String unit, Integer reorderLevel) {}
 
@@ -63,7 +71,14 @@ public class ItemService {
 
     @Transactional
     public ItemView create(CreateItemCommand cmd, String actor) {
-        String normalizedSku = Sku.of(cmd.sku()).value();
+        boolean hasSku = cmd.sku() != null && !cmd.sku().isBlank();
+        boolean hasPrefix = cmd.prefixId() != null;
+        if (hasSku == hasPrefix) {
+            throw new IllegalArgumentException("Provide either sku or prefixId (not both)");
+        }
+        String normalizedSku = hasPrefix
+                ? stockWriteRepository.allocateNextSku(cmd.prefixId()).value()
+                : Sku.of(cmd.sku()).value();
         String name = cmd.name().strip();
         String unit = (cmd.unit() == null || cmd.unit().isBlank())
                 ? "pcs"
