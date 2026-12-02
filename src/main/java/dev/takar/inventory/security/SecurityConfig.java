@@ -1,6 +1,7 @@
 package dev.takar.inventory.security;
 
 import dev.takar.inventory.config.AppProperties;
+import jakarta.servlet.DispatcherType;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -86,6 +87,10 @@ public class SecurityConfig {
                 .oauth2ResourceServer(oauth2 -> oauth2.authenticationEntryPoint(securityHandlers)
                         .jwt(jwt -> jwt.decoder(jwtDecoder).jwtAuthenticationConverter(jwtAuthConverter)))
                 .authorizeHttpRequests(auth -> {
+                    // Allow internal ASYNC/ERROR dispatches (required for StreamingResponseBody on Tomcat)
+                    auth.dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR)
+                            .permitAll();
+
                     // Public routes
                     auth.requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll();
                     auth.requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/info")
