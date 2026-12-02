@@ -45,7 +45,9 @@ class ApplicationContextIT extends PostgresTestBase {
                         "low_stock_events",
                         "opname_lines",
                         "opname_sessions",
+                        "sku_prefixes",
                         "stock_movements",
+                        "units",
                         "users");
     }
 
