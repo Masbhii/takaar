@@ -47,6 +47,8 @@ Authorization: Bearer <accessToken>
 | `POST /api/v1/sku-prefixes` · `PATCH /{id}` · `POST /{id}/deactivate` · `/reactivate` | `ADMIN` | Manage letters-only SKU prefixes (`^[A-Z]{2,10}$`, immutable code, soft deactivate) |
 | `GET /api/v1/units` | `VIEWER`, `STAFF`, `ADMIN` | List reusable units (seeded with `pcs`, `box`, `pack`, `roll`, `pair`; filter `active`) |
 | `POST /api/v1/units` · `PATCH /{id}` · `POST /{id}/deactivate` · `/reactivate` | `ADMIN` | Manage reusable units (case-insensitive unique code, soft deactivate) |
+| `GET /api/v1/items/export.csv` | `VIEWER`, `STAFF`, `ADMIN` | Stream filtered items as UTF-8 CSV (`q`, `lowStock`, `active`; max 50,000 rows, OWASP formula-injection safe) |
+| `GET /api/v1/movements/export.csv` | `VIEWER`, `STAFF`, `ADMIN` | Stream filtered stock movements as UTF-8 CSV (`itemId`, `type`, `from`, `to`; max 50,000 rows, OWASP formula-injection safe) |
 | `GET /actuator/health` | Public | Liveness/readiness probe (`{"status":"UP"}`) |
 
 ## Pagination

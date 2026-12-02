@@ -31,6 +31,7 @@ This document records architectural decisions, resolved library versions, extern
 | D22 | Observability | SLF4J + request-id/actor MDC filter (Phase 4/6). Actuator exposes only `health` and `info` (`show-details: never`). |
 | D23 | Companion Frontend | A separate frontend repository (`takaar-web`, React + TypeScript + Tailwind) is now part of the product ecosystem. Backend API contract (`v1.0.0`) remains completely unchanged; multi-step UI flows (e.g. create item + opening stock) orchestrate existing endpoints client-side. |
 | D24 | Dynamic SKU Prefixes & Units | Added Flyway `V2__sku_prefixes_and_units.sql`. `POST /api/v1/items` accepts either manual `sku` or `prefixId` (backward-compatible). Prefix sequence allocation uses a race-free atomic `UPDATE sku_prefixes SET next_number = next_number + 1 WHERE id = :id AND active RETURNING ...` (`next_number` mapped read-only in JPA). Default units (`pcs`, `box`, `pack`, `roll`, `pair`) are seeded in `units` with full `ADMIN` CRUD and soft-deactivate. |
+| D25 | Streaming CSV Exports | Added `GET /api/v1/items/export.csv` and `GET /api/v1/movements/export.csv` (all authenticated roles) using `StreamingResponseBody` + JDBC cursor (`fetchSize=500` inside `@Transactional(readOnly=true)`) with a 50,000-row cap and OWASP CSV formula-injection neutralization (`CsvFormatter`). |
 
 ## Resolved Versions (Phase 1 — 2026-11-28)
 

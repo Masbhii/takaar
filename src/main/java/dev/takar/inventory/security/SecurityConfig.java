@@ -133,10 +133,12 @@ public class SecurityConfig {
                     auth.requestMatchers(
                                     HttpMethod.GET,
                                     "/api/v1/items",
+                                    "/api/v1/items/export.csv",
                                     "/api/v1/items/*",
                                     "/api/v1/items/*/audit",
                                     "/api/v1/items/*/movements",
                                     "/api/v1/movements",
+                                    "/api/v1/movements/export.csv",
                                     "/api/v1/alerts/low-stock",
                                     "/api/v1/alerts",
                                     "/api/v1/opname/sessions",

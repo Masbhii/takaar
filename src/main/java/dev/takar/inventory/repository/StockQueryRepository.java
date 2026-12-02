@@ -12,20 +12,30 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 /**
  * Keyset-paginated read queries for items, ledger movements, audit entries, and low-stock alerts,
- * plus item_audit inserts and alert acknowledgement.
+ * plus item_audit inserts, alert acknowledgement, and streaming CSV export queries.
  */
 @Repository
 public class StockQueryRepository {
 
-    private final JdbcClient jdbcClient;
+    private static final int EXPORT_FETCH_SIZE = 500;
 
-    public StockQueryRepository(JdbcClient jdbcClient) {
+    private final JdbcClient jdbcClient;
+    private final NamedParameterJdbcTemplate streamingJdbc;
+
+    public StockQueryRepository(JdbcClient jdbcClient, JdbcTemplate jdbcTemplate) {
         this.jdbcClient = jdbcClient;
+        JdbcTemplate streamingTemplate = new JdbcTemplate(jdbcTemplate.getDataSource());
+        streamingTemplate.setFetchSize(EXPORT_FETCH_SIZE);
+        this.streamingJdbc = new NamedParameterJdbcTemplate(streamingTemplate);
     }
 
     public record ItemRow(
@@ -53,6 +63,18 @@ public class StockQueryRepository {
             String reference,
             String actor,
             Instant createdAt) {}
+
+    public record MovementExportRow(
+            long id,
+            Instant createdAt,
+            String sku,
+            String itemName,
+            MovementType type,
+            int delta,
+            int balanceAfter,
+            String actor,
+            String reason,
+            String reference) {}
 
     public record AlertRow(
             long id,
@@ -344,6 +366,86 @@ public class StockQueryRepository {
                 toInstant(rs, "created_at"),
                 rs.getString("completed_by"),
                 completed == null ? null : completed.toInstant());
+    }
+
+    public void streamItemsForExport(
+            String q, Boolean lowStock, Boolean active, int maxRows, Consumer<ItemRow> consumer) {
+        StringBuilder sql = new StringBuilder("""
+                SELECT id, sku, name, unit, quantity, reorder_level, active, created_at, updated_at
+                FROM items
+                WHERE 1=1
+                """);
+        MapSqlParameterSource params = new MapSqlParameterSource();
+
+        if (q != null && !q.isBlank()) {
+            String trimmed = q.strip();
+            sql.append(" AND (sku = :exactSku OR lower(name) LIKE :namePrefix ESCAPE '\\')");
+            params.addValue("exactSku", trimmed.toUpperCase(Locale.ROOT));
+            params.addValue("namePrefix", escapeLike(trimmed.toLowerCase(Locale.ROOT)) + "%");
+        }
+        if (Boolean.TRUE.equals(lowStock)) {
+            sql.append(" AND quantity <= reorder_level");
+        }
+        if (active != null) {
+            sql.append(" AND active = :active");
+            params.addValue("active", active);
+        }
+        sql.append(" ORDER BY id DESC LIMIT :limit");
+        params.addValue("limit", maxRows);
+
+        streamingJdbc.query(sql.toString(), params, rs -> {
+            consumer.accept(mapItemRow(rs, 0));
+        });
+    }
+
+    public void streamMovementsForExport(
+            Long itemId,
+            MovementType type,
+            Instant from,
+            Instant to,
+            int maxRows,
+            Consumer<MovementExportRow> consumer) {
+        StringBuilder sql = new StringBuilder("""
+                SELECT m.id, m.created_at, i.sku, i.name AS item_name, m.type, m.delta,
+                       m.balance_after, m.actor, m.reason, m.reference
+                FROM stock_movements m
+                JOIN items i ON i.id = m.item_id
+                WHERE 1=1
+                """);
+        MapSqlParameterSource params = new MapSqlParameterSource();
+
+        if (itemId != null) {
+            sql.append(" AND m.item_id = :itemId");
+            params.addValue("itemId", itemId);
+        }
+        if (type != null) {
+            sql.append(" AND m.type = :type");
+            params.addValue("type", type.name());
+        }
+        if (from != null) {
+            sql.append(" AND m.created_at >= :from");
+            params.addValue("from", OffsetDateTime.ofInstant(from, java.time.ZoneOffset.UTC));
+        }
+        if (to != null) {
+            sql.append(" AND m.created_at <= :to");
+            params.addValue("to", OffsetDateTime.ofInstant(to, java.time.ZoneOffset.UTC));
+        }
+        sql.append(" ORDER BY m.id DESC LIMIT :limit");
+        params.addValue("limit", maxRows);
+
+        streamingJdbc.query(sql.toString(), params, rs -> {
+            consumer.accept(new MovementExportRow(
+                    rs.getLong("id"),
+                    toInstant(rs, "created_at"),
+                    rs.getString("sku"),
+                    rs.getString("item_name"),
+                    MovementType.valueOf(rs.getString("type")),
+                    rs.getInt("delta"),
+                    rs.getInt("balance_after"),
+                    rs.getString("actor"),
+                    rs.getString("reason"),
+                    rs.getString("reference")));
+        });
     }
 
     private ItemRow mapItemRow(ResultSet rs, int rowNum) throws SQLException {
