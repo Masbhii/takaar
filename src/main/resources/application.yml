@@ -58,6 +58,12 @@ takar:
   bootstrap-admin:
     username: ${BOOTSTRAP_ADMIN_USERNAME:}
     password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+  bootstrap-staff:
+    username: ${BOOTSTRAP_STAFF_USERNAME:}
+    password: ${BOOTSTRAP_STAFF_PASSWORD:}
+  bootstrap-viewer:
+    username: ${BOOTSTRAP_VIEWER_USERNAME:}
+    password: ${BOOTSTRAP_VIEWER_PASSWORD:}
   cors:
     allowed-origins: ${CORS_ORIGINS:http://localhost:3000}
   open-api:

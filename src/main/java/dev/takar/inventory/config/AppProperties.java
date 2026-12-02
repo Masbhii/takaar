@@ -5,7 +5,14 @@ import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "takar")
-public record AppProperties(Jwt jwt, BootstrapAdmin bootstrapAdmin, Cors cors, OpenApi openApi, LabelSheet label) {
+public record AppProperties(
+        Jwt jwt,
+        BootstrapUser bootstrapAdmin,
+        BootstrapUser bootstrapStaff,
+        BootstrapUser bootstrapViewer,
+        Cors cors,
+        OpenApi openApi,
+        LabelSheet label) {
 
     public record Jwt(String secret, long ttlSeconds) {
         public Jwt {
@@ -15,7 +22,7 @@ public record AppProperties(Jwt jwt, BootstrapAdmin bootstrapAdmin, Cors cors, O
         }
     }
 
-    public record BootstrapAdmin(String username, String password) {}
+    public record BootstrapUser(String username, String password) {}
 
     public record Cors(List<String> allowedOrigins) {
         public Cors {

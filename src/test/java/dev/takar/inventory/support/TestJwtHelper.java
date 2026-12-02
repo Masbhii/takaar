@@ -19,6 +19,8 @@ public final class TestJwtHelper {
             new AppProperties(
                     new AppProperties.Jwt(TEST_SECRET, 3600L),
                     null,
+                    null,
+                    null,
                     new AppProperties.Cors(List.of("http://localhost:3000")),
                     new AppProperties.OpenApi(true),
                     null),
@@ -27,6 +29,8 @@ public final class TestJwtHelper {
     private static final JwtService FORGED_JWT_SERVICE = new JwtService(
             new AppProperties(
                     new AppProperties.Jwt(WRONG_SECRET, 3600L),
+                    null,
+                    null,
                     null,
                     new AppProperties.Cors(List.of()),
                     new AppProperties.OpenApi(true),
@@ -44,6 +48,8 @@ public final class TestJwtHelper {
         JwtService pastService = new JwtService(
                 new AppProperties(
                         new AppProperties.Jwt(TEST_SECRET, 60L),
+                        null,
+                        null,
                         null,
                         new AppProperties.Cors(List.of()),
                         new AppProperties.OpenApi(true),
