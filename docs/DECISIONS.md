@@ -29,6 +29,7 @@ This document records architectural decisions, resolved library versions, extern
 | D20 | Testing | Real PostgreSQL via Testcontainers (never H2). Parallel concurrency tests use separate connections with barriers/latches and assert DB state afterwards. |
 | D21 | Config | 12-factor via `application.yml` + env vars. `.env.example` committed; `.env` git-ignored. |
 | D22 | Observability | SLF4J + request-id/actor MDC filter (Phase 4/6). Actuator exposes only `health` and `info` (`show-details: never`). |
+| D23 | Companion Frontend | A separate frontend repository (`takaar-web`, React + TypeScript + Tailwind) is now part of the product ecosystem. Backend API contract (`v1.0.0`) remains completely unchanged; multi-step UI flows (e.g. create item + opening stock) orchestrate existing endpoints client-side. |
 
 ## Resolved Versions (Phase 1 — 2026-11-28)
 

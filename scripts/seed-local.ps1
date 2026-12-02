@@ -84,7 +84,7 @@ foreach ($item in $seedItems) {
             type      = "IN"
             quantity  = $item.opening
             reason    = "Opening balance"
-            reference = "SEED-INIT"
+            reference = "PO-2026-001"
         } | Out-Null
     }
 
@@ -98,7 +98,7 @@ foreach ($item in $seedItems) {
             type      = "OUT"
             quantity  = $item.outQty
             reason    = $item.outReason
-            reference = "SEED-SALES"
+            reference = "SO-2026-001"
         } | Out-Null
     }
 }
