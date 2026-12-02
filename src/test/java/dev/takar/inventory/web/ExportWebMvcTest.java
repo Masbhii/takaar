@@ -100,7 +100,7 @@ class ExportWebMvcTest {
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, org.hamcrest.Matchers.containsString("no-store")))
                 .andExpect(header().string(
                                 HttpHeaders.CONTENT_DISPOSITION,
-                                org.hamcrest.Matchers.containsString("takar-items.csv")))
+                                org.hamcrest.Matchers.matchesPattern(".*takar-items-\\d{8}-\\d{6}Z\\.csv.*")))
                 .andReturn();
         assertThat(itemsRes.getResponse().getContentAsString()).contains("1,SKU-1,Bolt");
 
@@ -115,7 +115,7 @@ class ExportWebMvcTest {
                 .andExpect(status().isOk())
                 .andExpect(header().string(
                                 HttpHeaders.CONTENT_DISPOSITION,
-                                org.hamcrest.Matchers.containsString("takar-movements.csv")))
+                                org.hamcrest.Matchers.matchesPattern(".*takar-movements-\\d{8}-\\d{6}Z\\.csv.*")))
                 .andReturn();
         assertThat(mvRes.getResponse().getContentAsString()).contains("10,SKU-1,-3");
     }
